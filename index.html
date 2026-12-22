@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>타임머신 시네마반 숏츠 스튜디오</title>
-<meta name="claude:search" content="영화 리뷰용 세로 숏츠 영상을 만드는 브라우저 편집기입니다. 장면마다 움직이는 모션그래픽 틀을 고르고 자막, 목소리 녹음이나 음성 파일, 효과음, 배경음을 넣은 뒤 영상 파일로 내보냅니다. AI에게 대본을 받아 붙여 넣으면 장면이 자동으로 만들어집니다. 휴대폰 모양 미리보기 화면과 장면 타임라인이 있는 동영상 편집 도구입니다.">
+<meta name="claude:search" content="영화 리뷰용 세로 숏츠 영상을 만드는 브라우저 편집기입니다. 장면마다 움직이는 모션그래픽 틀을 고르고 자막, 목소리 녹음이나 음성 파일, 효과음, 배경음을 넣은 뒤 영상 파일로 내보냅니다. 컴퓨터와 휴대폰 화면 모두에서 쓸 수 있습니다. AI에게 대본을 받아 붙여 넣으면 장면이 자동으로 만들어집니다. 휴대폰 모양 미리보기 화면과 장면 타임라인이 있는 동영상 편집 도구입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +85,39 @@ main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;m
 .bar i{display:block;height:100%;width:0;background:var(--teal)}
 video{width:100%;max-width:280px;border-radius:14px;background:#000;margin-top:10px}
 footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:13px;color:var(--mute)}
+button{touch-action:manipulation}
+.mob{display:none}
+.tl{overflow-x:auto;padding-top:4px}
+.tli{display:flex;gap:3px;position:relative;min-width:100%;width:max-content;height:54px}
+.tli button{min-width:44px}
+.tabs button{flex:none}
+@media(max-width:860px){
+ main{padding-top:0;gap:14px}
+ .stage{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 calc(-1*max(4vw,16px));padding:8px max(4vw,16px) 6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;border-bottom:1px solid var(--line)}
+ .phone{border-radius:16px;padding:5px;margin:0;box-shadow:none;max-width:none}
+ .phone canvas{height:min(30vh,260px);width:auto;border-radius:12px}
+ .stage.mini .phone canvas{height:14vh}
+ .stage .tl,.stage .tl-note{grid-column:1/-1}
+ .tl-note span:first-child{display:none}
+ .side .ctrl{flex-direction:column;align-items:stretch;margin:0}
+ .side .time{text-align:start}
+ .mob{display:block}
+ .stage.big{position:static;grid-template-columns:minmax(0,1fr)}
+ .stage.big .phone{max-width:340px;margin:0 auto;width:100%}
+ .stage.big .phone canvas{height:auto;width:100%}
+ .stage.big .ctrl{flex-direction:row;justify-content:center}
+ .stage.big .time{text-align:center}
+ .tabs{scroll-margin-top:calc(var(--stageH,0px) + 8px)}
+}
+@media(max-width:600px){
+ .steps{flex-wrap:wrap;gap:4px;padding-bottom:12px}
+ .steps div{flex:1 1 auto!important;border-radius:8px;padding:6px 10px}
+ .steps b,.steps span{display:inline;font-size:13px}
+ .steps span::before{content:" "}
+ header p{font-size:14px}
+ .tabs{overflow:visible}
+ .tabs button{flex:1 1 0;padding:8px 4px;font-size:14px;line-height:1.25;white-space:normal}
+}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c1416;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -110,11 +143,14 @@ footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:
 <main>
   <section class="stage" aria-label="미리보기">
     <div class="phone"><canvas id="cv" width="720" height="1280"></canvas></div>
-    <div class="ctrl">
-      <button class="pri" id="btnPlay">▶ 처음부터 재생</button>
-      <button id="btnStop">■ 정지</button>
+    <div class="side">
+      <div class="ctrl">
+        <button class="pri" id="btnPlay">▶ 처음부터 재생</button>
+        <button id="btnStop">■ 정지</button>
+      </div>
+      <div class="time" id="time">0.0초 / 0.0초</div>
+      <button id="btnBig" class="mob">크게 보기</button>
     </div>
-    <div class="time" id="time">0.0초 / 0.0초</div>
     <div class="tl" id="tl"></div>
     <div class="tl-note"><span>장면을 누르면 편집, 막대 길이 = 장면 길이</span><span id="total"></span></div>
   </section>
@@ -217,6 +253,7 @@ footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:
         <button class="pri" id="sAdd">+ 장면 추가</button>
         <button id="sDup">복제</button>
         <button id="sDel">삭제</button>
+        <button id="sUndo" hidden>되돌리기</button>
       </div>
     </div>
 
@@ -257,7 +294,7 @@ footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:
       <h3>올리기 전에 확인</h3>
       <div class="checks" id="checks"></div>
       <h3>녹화</h3>
-      <p class="note">영상 길이만큼 실제로 재생하며 녹화해요. 녹화 중에는 이 창을 닫거나 다른 탭으로 옮기지 마세요.</p>
+      <p class="note">영상 길이만큼 실제로 재생하며 녹화해요. 녹화 중에는 이 창을 닫거나 다른 탭·앱으로 옮기지 마세요. 휴대폰은 화면이 꺼지지 않게 두고, 아이폰은 무음 모드를 꺼야 소리가 들어가요.</p>
       <div class="row" style="margin-top:8px">
         <button class="red" id="btnRec">● 영상 만들기</button>
         <span class="st" id="recSt"></span>
@@ -265,7 +302,7 @@ footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:
       <div class="bar"><i id="recBar"></i></div>
       <div id="result" hidden>
         <video id="outVid" controls playsinline></video>
-        <div class="row" style="margin-top:8px"><button class="pri" id="btnSave">영상 파일 저장</button><span class="st" id="saveSt"></span></div>
+        <div class="row" style="margin-top:8px"><button class="pri" id="btnSave">영상 파일 저장</button><button id="btnShare" hidden>휴대폰에 공유·저장</button><span class="st" id="saveSt"></span></div>
       </div>
       <h3>프로젝트</h3>
       <p class="note">글자와 설정은 이 브라우저에 자동 저장돼요. 그림과 녹음은 새로고침하면 다시 올려야 해요.</p>
@@ -280,6 +317,7 @@ footer{padding:18px max(4vw,16px) 30px;max-width:1280px;margin:0 auto;font-size:
 {
 const $=id=>document.getElementById(id);
 const W=720,H=1280,cv=$('cv'),ctx=cv.getContext('2d');
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -702,7 +740,7 @@ function stopPlay(ended){
   play=null;if(!ended)still();
 }
 $('btnPlay').onclick=()=>{if(rec?.state==='recording')return;startPlay()};
-$('btnStop').onclick=()=>{if(rec?.state==='recording'){toast('녹화를 멈췄어요');rec.stop();rec=null;return}stopPlay()};
+$('btnStop').onclick=()=>{if(rec?.state==='recording'){recAbort='녹화를 중간에 멈췄어요.';rec.stop();return}stopPlay()};
 
 /* ---------- 화면 그리기 (UI) ---------- */
 function renderFilms(){
@@ -712,11 +750,13 @@ function renderFilms(){
 $('films').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.film=b.dataset.f;renderFilms();save();still()};
 function renderTL(){
   const T=total();
-  $('tl').innerHTML=S.scenes.map((s,i)=>`<button data-i="${i}" class="${i===cur?'on':''}" style="flex:${+s.dur} 1 0" aria-label="장면 ${i+1}"><b>${i+1}</b>${esc(TPL[s.tpl]?.n.split(' ')[0]||'')}</button>`).join('')+'<i class="ph"></i>';
+  $('tl').innerHTML=S.scenes.map((s,i)=>`<button data-i="${i}" class="${i===cur?'on':''}" style="flex:${+s.dur} 1 0" aria-label="장면 ${i+1}"><b>${i+1}</b>${esc(TPL[s.tpl]?.n.split(' ')[0]||'')}</button>`).join('');
+  $('tl').innerHTML='<div class="tli">'+$('tl').innerHTML+'<i class="ph"></i></div>';
+  const on=$('tl').querySelector('.on');if(on){const t=$('tl');if(on.offsetLeft<t.scrollLeft||on.offsetLeft+on.offsetWidth>t.scrollLeft+t.clientWidth)t.scrollLeft=on.offsetLeft-20}
   $('total').textContent=`총 ${T.toFixed(1)}초`+(T>60?' (60초 넘음!)':'');
   $('total').className=T>60?'warn':'';
 }
-$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;stopPlay();renderAll();tab('scene')};
+$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;stopPlay();renderAll();tab('scene');if(mobile())document.querySelector('.tabs').scrollIntoView({block:'start'})};
 $('fTpl').innerHTML=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
 $('fSfx').innerHTML=Object.entries(SFX).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
 function renderScene(){
@@ -743,6 +783,7 @@ $('checks').onchange=e=>{const i=+e.target.id.slice(2);S.checks=S.checks.filter(
 function renderQ(){$('qScene').value=S.q.scene||'';$('qHist').value=S.q.hist||'';$('qStar').value=S.q.star||'4';$('qWho').value=S.q.who||''}
 function renderAll(){renderFilms();renderTL();renderScene();renderSound();renderChecks();renderQ();still()}
 
+const mobile=()=>matchMedia('(max-width:860px)').matches;
 function tab(name){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
   ['ai','scene','sound','out'].forEach(n=>$('tab-'+n).hidden=n!==name)}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)};
@@ -756,8 +797,10 @@ $('sAdd').onclick=()=>{S.scenes.splice(cur+1,0,{id:newId(),tpl:FILMS[S.film].tpl
 $('sDup').onclick=()=>{const c={...S_(),id:newId()};if(media[S_().id])media[c.id]={...media[S_().id]};S.scenes.splice(cur+1,0,c);cur++;renderAll();save()};
 let lastDel=null;
 $('sDel').onclick=()=>{if(S.scenes.length<2)return;lastDel={s:S.scenes.splice(cur,1)[0],at:cur};cur=Math.max(0,cur-1);renderAll();save();
-  toast('장면을 지웠어요. 되돌리려면 Ctrl+Z')};
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&lastDel&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){S.scenes.splice(lastDel.at,0,lastDel.s);cur=lastDel.at;lastDel=null;renderAll();save();toast('되돌렸어요')}});
+  $('sUndo').hidden=false;toast('장면을 지웠어요. [되돌리기]로 살릴 수 있어요')};
+function undoDel(){if(!lastDel)return;S.scenes.splice(lastDel.at,0,lastDel.s);cur=lastDel.at;lastDel=null;$('sUndo').hidden=true;renderAll();save();toast('되돌렸어요')}
+$('sUndo').onclick=undoDel;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&lastDel&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))undoDel()});
 const swap=(a,b)=>{[S.scenes[a],S.scenes[b]]=[S.scenes[b],S.scenes[a]];cur=b;renderAll();save()};
 $('sUp').onclick=()=>cur>0&&swap(cur,cur-1);
 $('sDown').onclick=()=>cur<S.scenes.length-1&&swap(cur,cur+1);
@@ -843,7 +886,8 @@ const oldImgPrompt=$('imgPrompt').onclick;
 $('imgPrompt').onclick=()=>{const ip=S_().imagePrompt;if(ip)copy(ip+' (세로 9:16, 글자 없이, 실제 배우 얼굴 닮지 않게)','AI가 써 준 그림 요청문을 복사했어요');else oldImgPrompt()};
 
 /* ---------- 내보내기 ---------- */
-let rec=null,outBlob=null,outExt='webm',downloads=null;
+let rec=null,outBlob=null,outExt='webm',downloads=null,recAbort='',wake=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec&&rec.state==='recording'){recAbort='다른 화면으로 넘어가서 녹화가 멈췄어요. 이 화면을 켜 둔 채로 다시 눌러 주세요.';rec.stop()}});
 function pickMime(){const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   for(const m of c)if(window.MediaRecorder?.isTypeSupported?.(m))return m;return ''}
 $('btnRec').onclick=()=>{
@@ -856,18 +900,26 @@ $('btnRec').onclick=()=>{
   const mime=pickMime();outExt=mime.includes('mp4')?'mp4':'webm';
   const chunks=[];rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});
   rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  recAbort='';
   rec.onstop=()=>{stopPlay(true);rec=null;$('btnRec').disabled=false;$('btnPlay').disabled=false;
+    try{wake?.release()}catch(e){}wake=null;
+    if(recAbort){$('recSt').textContent=recAbort;$('recSt').className='st warn';$('recBar').style.width='0';return}
+    $('recSt').className='st';
     if(!chunks.length){$('recSt').textContent='녹화에 실패했어요. 다시 해 볼까요?';return}
     outBlob=new Blob(chunks,{type:mime||'video/webm'});
     $('outVid').src=URL.createObjectURL(outBlob);$('result').hidden=false;
+    try{const f=new File([outBlob],fileName(),{type:outBlob.type});$('btnShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){$('btnShare').hidden=true}
     $('recSt').textContent=`✓ 완성! (${(outBlob.size/1048576).toFixed(1)}MB, ${outExt})`;$('recBar').style.width='100%'};
   $('btnRec').disabled=true;$('btnPlay').disabled=true;$('recSt').textContent='녹화 중… 끝까지 기다려요';$('result').hidden=true;
   rec.start(250);
+  try{navigator.wakeLock?.request('screen').then(w=>wake=w,()=>{})}catch(e){}
   startPlay(()=>{setTimeout(()=>rec&&rec.state!=='inactive'&&rec.stop(),300)});
 };
+const fileName=()=>`시네마반_${FILMS[S.film].name.replace(/\s/g,'')}_리뷰.${outExt}`;
+$('btnShare').onclick=async()=>{if(!outBlob)return;try{await navigator.share({files:[new File([outBlob],fileName(),{type:outBlob.type})],title:'시네마반 리뷰 숏츠'});$('saveSt').textContent='✓ 공유 창을 열었어요 (아이폰: [비디오 저장])'}catch(e){if(e?.name!=='AbortError')$('saveSt').textContent='공유가 안 되면 [영상 파일 저장]을 눌러요'}};
 $('btnSave').onclick=async()=>{
   if(!outBlob)return;
-  const name=`시네마반_${FILMS[S.film].name.replace(/\s/g,'')}_리뷰.${outExt}`;
+  const name=fileName();
   if(downloads){try{await downloads.save({filename:name,data:outBlob});$('saveSt').textContent='✓ 저장했어요';return}
     catch(e){if(e?.code==='declined'){$('saveSt').textContent='저장을 취소했어요';return}}}
   const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();a.remove();
@@ -878,6 +930,10 @@ $('btnReset').onclick=()=>{if(Date.now()-resetArm>3000){resetArm=Date.now();$('b
   const f=S.film;S=SAMPLE();S.film=f;S.team='';S.scenes=[{id:newId(),tpl:'title',big:FILMS[f].name,small:'영화 리뷰',sub:'',dur:4,tr:'flash',sfx:'boom',move:'in'}];
   for(const k in media)delete media[k];cur=0;renderAll();save();$('btnReset').textContent='처음부터 새로 만들기';toast('새 프로젝트를 시작해요')};
 
+$('btnBig').onclick=()=>{const on=document.querySelector('.stage').classList.toggle('big');$('btnBig').textContent=on?'작게 보기':'크게 보기'};
+document.addEventListener('focusin',e=>{if(mobile()&&e.target.closest('.panel')&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox')document.querySelector('.stage').classList.add('mini')});
+document.addEventListener('focusout',()=>document.querySelector('.stage').classList.remove('mini'));
+const stageRO=new ResizeObserver(()=>document.documentElement.style.setProperty('--stageH',document.querySelector('.stage').offsetHeight+'px'));stageRO.observe(document.querySelector('.stage'));
 /* ---------- 시작 ---------- */
 function start(d){load(d);renderAll();
   window.claude?.hot?.snapshot?.(()=>S);
